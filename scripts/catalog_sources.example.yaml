@@ -1,0 +1,15 @@
+# Optional overlay: copy to repo root as catalog_sources.yaml and run:
+#   python3 scripts/build_catalog.py --sources catalog_sources.yaml ...
+#
+# If omitted, scripts/build_catalog.py uses DEFAULT_RULES (boost, deluge, qbittorrent-nox,
+# rtorrent, transmission-daemon). Rasterbar / xmlrpc-c / standalone mktorrent-dumptorrent are
+# intentionally not scanned.
+
+rules:
+  - repo: MediaEase-binaries/boost-builds
+    family: boost
+    deb_glob: libboost-all-dev_*_amd64.deb
+  # - repo: MediaEase-binaries/my-fork-boost-builds
+  #   family: boost
+  #   deb_glob: libboost-all-dev_*_amd64.deb
+  #   disable: false

@@ -1,0 +1,61 @@
+# Publishes a snapshot Release: BINARIES_CATALOG.json + all referenced .debs (mirrored here).
+# Catalog is built by scanning GitHub Releases on upstream MediaEase-binaries/* repos (no snapshot.yaml).
+name: Publish snapshot
+
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot_id:
+        description: "Catalog id / release suffix (e.g. 20260510 → tag snapshot-20260510)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps (optional YAML overlay)
+        run: pip install pyyaml
+
+      - name: Determine tag
+        id: tag
+        run: echo "SNAPSHOT_TAG=snapshot-${{ github.event.inputs.snapshot_id }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build catalog + stage .deb
+        env:
+          SNAPSHOT_TAG: ${{ steps.tag.outputs.SNAPSHOT_TAG }}
+          SNAPSHOT_ID: ${{ github.event.inputs.snapshot_id }}
+          SNAPSHOTS_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          EXTRA=
+          if [ -f catalog_sources.yaml ]; then EXTRA="--sources catalog_sources.yaml"; fi
+          python3 scripts/build_catalog.py \
+            --snapshot-tag "$SNAPSHOT_TAG" \
+            --snapshot-id "$SNAPSHOT_ID" \
+            --out dist/BINARIES_CATALOG.json \
+            --copy-debs-to dist \
+            $EXTRA
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.SNAPSHOT_TAG }}
+          name: Snapshot ${{ github.event.inputs.snapshot_id }}
+          files: |
+            dist/BINARIES_CATALOG.json
+            dist/*.deb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
