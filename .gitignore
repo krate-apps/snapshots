@@ -1,0 +1,6 @@
+# Never commit private PEM; public keys (*.pub.pem) may be committed.
+*.pem
+!*.pub.pem
+
+# Local CI-like output (not part of the slim repo tree).
+/dist/

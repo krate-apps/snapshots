@@ -1,45 +1,23 @@
-# MediaEase binaries — automated snapshot catalog
+# Snapshots
 
-This repo publishes **snapshot releases** (`snapshot-<id>`) containing:
+This tree publishes **snapshot releases** tagged `snapshot-<id>` (for example `snapshot-20260510`). Each release ships one machine-readable **`BINARIES_CATALOG.json`** plus the referenced `.deb` files, with stable GitHub `browser_download_url` links for **zenfw** (`signing_purpose::binaries`, embedded key id `binaries_catalog`).
 
-- **`BINARIES_CATALOG.json`** — consumed by Zen (`zenfw` binary module)
-- **Mirrored `.deb` files** — stable URLs on this repo (`deb_url` points here)
+## Signing (CI)
 
-There is **no `snapshot.yaml`**. The script **`scripts/build_catalog.py`** walks **GitHub Releases** on upstream repos (see `DEFAULT_RULES` in that file), finds matching `.deb` assets, downloads them, computes SHA-256, infers **`install_base`** from the package tree (`dpkg-deb -x` → `/opt/MediaEase/vendor/...`), and emits the catalog.
+- **Preferred GitHub Actions secret:** `BINARIES_CATALOG_SIGNING_PRIVATE_KEY` — RSA-4096 PKCS#8 PEM (same key pair as `console/zenfw/keys/binaries.pub.pem` committed in the main repo).
+- **Legacy:** `CATALOG_SIGNING_PRIVATE_KEY` is still read by `tools/ci/catalog/binary.py` if the preferred secret is unset (migration window).
 
-### What is scanned by default
+Local signing uses the same canonical JSON + `openssl dgst -sha256 -sign` path as `tools/ci/catalog/sign_app.py` for applications (see `tools/ci/catalog/catalog_crypto.py`).
 
-| Upstream repo | Family id | Notes |
-|----------------|-----------|--------|
-| `MediaEase-binaries/boost-builds` | `boost` | `libboost-all-dev_*_amd64.deb` |
-| `MediaEase-binaries/deluge-builds` | `deluge` | |
-| `MediaEase-binaries/qBittorrent-builds` | `qbittorrent-nox` | Several `.deb` per qBittorrent release tag |
-| `MediaEase-binaries/rtorrent-builds` | `rtorrent` | Embeds dumptorrent/mktorrent from upstream `.deb`; no separate snapshot rows |
-| `MediaEase-binaries/transmission-builds` | `transmission-daemon` | |
+## Downstream / release packaging
 
-### Deliberately **not** scanned
+- **zenfw** loads `/var/lib/krate/binary/BINARIES_CATALOG.json` (or `KRATE_BINARY_CATALOG_PATH`) and verifies the signature before trusting `deb_url` / checksums.
+- **Main repo** `used-tools/deb/build-deb.sh` (or wrapper `releases/scripts/build-deb.sh`): set `KRATE_BINARIES_SNAPSHOT_TAG=snapshot-…` to bundle a catalog into the `.deb` at build time; catalog fetch/verify uses the public GitHub API and `console/zenfw/keys/binaries.pub.pem`.
 
-- **`rasterbar-builds`** — libtorrent-rasterbar is not chosen standalone in this flow; it is pulled in by stacks that need it.
-- **`xmlrpc-c-builds`** — legacy path (old rtorrent without tinyxml2); current builds use tinyxml2.
-- **Standalone `mktorrent` / `dumptorrent` repos** — those tools are **already unpacked into the rtorrent vendor tree** in `tools/packages/rtorrent/build.sh`, so separate catalog entries would duplicate payloads.
+## CI layout
 
-### Optional overlay
+The GitHub workflow in `.github/workflows/snapshot.yml` checks out **[krate-binaries/tools](https://github.com/krate-binaries/tools)** (read-only) to run `ci/catalog/binary.py`, then publishes assets on **this** snapshots repository.
 
-To point at forks or tweak globs, add **`catalog_sources.yaml`** at the repo root (see `scripts/catalog_sources.example.yaml`) and pass **`--sources`** — the workflow applies it automatically if that file exists.
+## What it is for
 
-### Publish (CI)
-
-**Actions → Publish snapshot** → enter **`snapshot_id`** (e.g. `20260510`). Tag becomes **`snapshot-20260510`**.
-
-Requires **`GH_TOKEN`/`GITHUB_TOKEN`** so `gh api` / `gh release download` can read org repos.
-
-### Local dry-run
-
-```bash
-export GH_TOKEN=…   # or gh auth login
-export SNAPSHOT_TAG=snapshot-test
-export SNAPSHOT_ID=test
-python3 scripts/build_catalog.py --snapshot-tag "$SNAPSHOT_TAG" --snapshot-id "$SNAPSHOT_ID" --out /tmp/BINARIES_CATALOG.json
-```
-
-Add **`--copy-debs-to dist`** to mirror files like CI.
+Downstream tooling (Zen) reads **`BINARIES_CATALOG.json`** to know which `.deb` to download for each app family (Deluge, qBittorrent, rTorrent, Transmission, etc.), including checksums and install paths. Mirroring the `.deb` files on the publishing repo keeps `deb_url` values stable even when upstream build repos change.

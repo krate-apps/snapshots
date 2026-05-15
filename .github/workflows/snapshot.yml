@@ -1,5 +1,3 @@
-# Publishes a snapshot Release: BINARIES_CATALOG.json + all referenced .debs (mirrored here).
-# Catalog is built by scanning GitHub Releases on upstream MediaEase-binaries/* repos (no snapshot.yaml).
 name: Publish snapshot
 
 on:
@@ -19,13 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: actions/checkout@v6
+        with:
+          repository: krate-binaries/tools
+          path: tools
+          fetch-depth: 1
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install deps (optional YAML overlay)
-        run: pip install pyyaml
 
       - name: Determine tag
         id: tag
@@ -38,16 +39,15 @@ jobs:
           SNAPSHOTS_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BINARIES_CATALOG_SIGNING_PRIVATE_KEY: ${{ secrets.BINARIES_CATALOG_SIGNING_PRIVATE_KEY }}
+          CATALOG_SIGNING_PRIVATE_KEY: ${{ secrets.CATALOG_SIGNING_PRIVATE_KEY }}
         run: |
           mkdir -p dist
-          EXTRA=
-          if [ -f catalog_sources.yaml ]; then EXTRA="--sources catalog_sources.yaml"; fi
-          python3 scripts/build_catalog.py \
+          python3 tools/ci/catalog/binary.py \
             --snapshot-tag "$SNAPSHOT_TAG" \
             --snapshot-id "$SNAPSHOT_ID" \
             --out dist/BINARIES_CATALOG.json \
-            --copy-debs-to dist \
-            $EXTRA
+            --copy-debs-to dist
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
