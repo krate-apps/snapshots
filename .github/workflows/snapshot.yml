@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/checkout@v6
         with:
-          repository: krate-binaries/tools
+          repository: krate-apps/tools
           path: tools
           fetch-depth: 1
 
@@ -39,8 +39,7 @@ jobs:
           SNAPSHOTS_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BINARIES_CATALOG_SIGNING_PRIVATE_KEY: ${{ secrets.BINARIES_CATALOG_SIGNING_PRIVATE_KEY }}
-          CATALOG_SIGNING_PRIVATE_KEY: ${{ secrets.CATALOG_SIGNING_PRIVATE_KEY }}
+          KRATE_MANIFEST_KEY_BINARIES: ${{ secrets.KRATE_MANIFEST_KEY_BINARIES }}
         run: |
           mkdir -p dist
           python3 tools/ci/catalog/binary.py \

@@ -4,8 +4,7 @@ This tree publishes **snapshot releases** tagged `snapshot-<id>` (for example `s
 
 ## Signing (CI)
 
-- **Preferred GitHub Actions secret:** `BINARIES_CATALOG_SIGNING_PRIVATE_KEY` — RSA-4096 PKCS#8 PEM (same key pair as `console/zenfw/keys/binaries.pub.pem` committed in the main repo).
-- **Legacy:** `CATALOG_SIGNING_PRIVATE_KEY` is still read by `tools/ci/catalog/binary.py` if the preferred secret is unset (migration window).
+- **GitHub Actions secret:** `KRATE_MANIFEST_KEY_BINARIES` — RSA-4096 PKCS#8 PEM (same key pair as `console/zenfw/keys/binaries.pub.pem` / embedded `binaries_catalog`).
 
 Local signing uses the same canonical JSON + `openssl dgst -sha256 -sign` path as `tools/ci/catalog/sign_app.py` for applications (see `tools/ci/catalog/catalog_crypto.py`).
 
@@ -16,7 +15,7 @@ Local signing uses the same canonical JSON + `openssl dgst -sha256 -sign` path a
 
 ## CI layout
 
-The GitHub workflow in `.github/workflows/snapshot.yml` checks out **[krate-binaries/tools](https://github.com/krate-binaries/tools)** (read-only) to run `ci/catalog/binary.py`, then publishes assets on **this** snapshots repository.
+The GitHub workflow in `.github/workflows/snapshot.yml` checks out **[krate-apps/tools](https://github.com/krate-apps/tools)** (read-only) to run `ci/catalog/binary.py`, then publishes assets on **this** snapshots repository.
 
 ## What it is for
 
