@@ -11,7 +11,7 @@ Local signing uses the same canonical JSON + `openssl dgst -sha256 -sign` path a
 ## Downstream / release packaging
 
 - **zenfw** loads `/var/lib/krate/binary/BINARIES_CATALOG.json` (or `KRATE_BINARY_CATALOG_PATH`) and verifies the signature before trusting `deb_url` / checksums.
-- **Main repo** `used-tools/deb/build-deb.sh` (or wrapper `releases/scripts/build-deb.sh`): set `KRATE_BINARIES_SNAPSHOT_TAG=snapshot-…` to bundle a catalog into the `.deb` at build time; catalog fetch/verify uses the public GitHub API and `console/zenfw/keys/binaries.pub.pem`.
+- **Release packaging** ([`krate-tools/scripts`](https://github.com/krate-tools/scripts) `tools/deb/build-deb.sh`): set `KRATE_BINARIES_SNAPSHOT_TAG=snapshot-…` to bundle a catalog into the `.deb` at build time; catalog fetch/verify uses the public GitHub API and `console/zenfw/keys/binaries.pub.pem`.
 
 ## CI layout
 
