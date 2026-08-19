@@ -30,12 +30,16 @@ jobs:
 
       - name: Determine tag
         id: tag
-        run: echo "SNAPSHOT_TAG=snapshot-${{ github.event.inputs.snapshot_id }}" >> "$GITHUB_OUTPUT"
+        run: |
+          raw="${{ github.event.inputs.snapshot_id }}"
+          id="${raw#snapshot-}"
+          echo "SNAPSHOT_TAG=snapshot-${id}" >> "$GITHUB_OUTPUT"
+          echo "SNAPSHOT_ID=${id}" >> "$GITHUB_OUTPUT"
 
       - name: Build catalog + stage .deb
         env:
           SNAPSHOT_TAG: ${{ steps.tag.outputs.SNAPSHOT_TAG }}
-          SNAPSHOT_ID: ${{ github.event.inputs.snapshot_id }}
+          SNAPSHOT_ID: ${{ steps.tag.outputs.SNAPSHOT_ID }}
           SNAPSHOTS_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,7 +56,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.SNAPSHOT_TAG }}
-          name: Snapshot ${{ github.event.inputs.snapshot_id }}
+          name: Snapshot ${{ steps.tag.outputs.SNAPSHOT_ID }}
           files: |
             dist/BINARIES_CATALOG.json
             dist/*.deb
