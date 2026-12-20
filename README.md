@@ -20,3 +20,5 @@ The GitHub workflow in `.github/workflows/snapshot.yml` checks out **[krate-apps
 ## What it is for
 
 Downstream tooling (Zen) reads **`BINARIES_CATALOG.json`** to know which `.deb` to download for each app family (Deluge, qBittorrent, rTorrent, Transmission, etc.), including checksums and install paths. Mirroring the `.deb` files on the publishing repo keeps `deb_url` values stable even when upstream build repos change.
+
+Each slot records `channel`: `stable` for a normal GitHub release, `beta` for a pre-release. HarmonyUI and `zen software add -B` can install any unlocked slot. To make a reported-buggy version uninstallable, add its `family` and `slot` to `locks.json` next to the catalog builder and republish the snapshot. The signed catalog then carries `"locked": true` (and an optional `lock_reason`); zen refuses a new download or select of that slot.
